@@ -1,5 +1,10 @@
 name: sync-upstream
 on:
+  push:
+    branches: [sync/upstream-13.2.1]
+    paths:
+      - .github/workflows/sync-upstream.yml
+      - .github/upstream-sync/resolution.patch
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,7 +23,12 @@ jobs:
           git config user.email "sync@owpengram.local"
           git remote add upstream https://github.com/owpengram/owpengram-android-client.git
           git fetch --no-tags --depth=100 upstream main
-          git merge --no-ff --no-edit -X ours FETCH_HEAD
+          UP=$(git rev-parse FETCH_HEAD)
+          if git merge-base --is-ancestor "$UP" HEAD; then
+            echo "upstream $UP is already merged into $GITHUB_SHA"
+            exit 0
+          fi
+          git merge --no-ff --no-edit -X ours "$UP"
           git apply --check .github/upstream-sync/resolution.patch
           git apply .github/upstream-sync/resolution.patch
           git add -A
