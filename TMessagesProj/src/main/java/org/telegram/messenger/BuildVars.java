@@ -31,6 +31,9 @@ public class BuildVars {
     public static boolean CHECK_UPDATES = true;
     public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
+    // The OwpenGram release as a code: major * 100 + letter for a tag
+    // O<major>.<letter> (O20.a = 2001); legacy O<N> uses N. 0 is a local dev
+    // build; getOwpenGramVersion() shows it.
     public static int OWPENGRAM_BUILD = BuildConfig.OWPENGRAM_BUILD;
 
     /**
@@ -76,6 +79,9 @@ public class BuildVars {
 
     // works only on official app ids, disable on your forks
     public static boolean SUPPORTS_PASSKEYS = true;
+    // the second main tab: News, or Contacts as before them
+
+    public static boolean SUPPORTS_FPNV = true;
 
     static {
         if (ApplicationLoader.applicationContext != null) {
