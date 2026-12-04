@@ -87,7 +87,9 @@ public class NotificationsService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (!ApplicationLoader.isPushServiceEnabled()) {
+        if (!ApplicationLoader.isPushServiceEnabled() || !ApplicationLoader.isKeepAliveNotificationEnabled()) {
+            // OwpenGram: keep-alive mode can run without an ongoing notification,
+            // through KeepAliveJob instead of this foreground service.
             stopSelf();
             return START_NOT_STICKY;
         }

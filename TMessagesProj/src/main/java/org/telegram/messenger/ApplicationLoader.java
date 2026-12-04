@@ -387,10 +387,14 @@ public class ApplicationLoader extends Application {
 
     public static boolean isPushServiceEnabled() {
         SharedPreferences preferences = MessagesController.getGlobalNotificationsSettings();
-        if (preferences.contains("pushService")) {
-            return preferences.getBoolean("pushService", false);
-        }
-        return MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
+        return preferences.getBoolean("pushService", false)
+                || MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false)
+                || RedFlagController.isEnabled();
+    }
+
+    /** OwpenGram: keep-alive mode can run without the ongoing notification. */
+    public static boolean isKeepAliveNotificationEnabled() {
+        return MessagesController.getGlobalNotificationsSettings().getBoolean("keepAliveNotification", true);
     }
 
     public static void ensureBackgroundWorkEnabled() {
@@ -431,7 +435,16 @@ public class ApplicationLoader extends Application {
         if (applicationContext == null) {
             return;
         }
-        if (isPushServiceEnabled()) {
+        if (!isPushServiceEnabled()) {
+            try {
+                applicationContext.stopService(new Intent(applicationContext, NotificationsService.class));
+            } catch (Throwable ignore) {
+
+            }
+            RedFlagController.stop();
+            return;
+        }
+        if (isKeepAliveNotificationEnabled()) {
             try {
                 Intent intent = new Intent(applicationContext, NotificationsService.class);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -443,12 +456,16 @@ public class ApplicationLoader extends Application {
                 FileLog.e(e);
             }
         } else {
+            // Keep-alive mode without the ongoing notification: the job keeps
+            // the process warm while the push connection receives updates.
             try {
                 applicationContext.stopService(new Intent(applicationContext, NotificationsService.class));
             } catch (Throwable ignore) {
 
             }
+            KeepAliveJob.startJob();
         }
+        RedFlagController.startIfEnabled();
     }
 
     @Override

@@ -73,7 +73,10 @@ public class KeepAliveJob extends JobIntentService {
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("started keep-alive job");
         }
-        Utilities.globalQueue.postRunnable(finishJobByTimeoutRunnable, 60 * 1000);
+        // Keep the process warm only as long as a push can realistically
+        // arrive. A shorter cap frees the battery on servers that stay silent,
+        // while finishJob() still ends the job immediately for a real message.
+        Utilities.globalQueue.postRunnable(finishJobByTimeoutRunnable, 30 * 1000);
         try {
             countDownLatch.await();
         } catch (Throwable ignore) {

@@ -335,3 +335,19 @@ target_link_libraries(${NATIVE_LIB}
 
 include(AndroidNdkModules)
 android_ndk_import_module_cpufeatures()
+
+# redFlag: optional Rust wake engine. prebuild/build_redflag.sh produces
+# libowpengram_redflag.a per ABI; when it is missing (local builds without a
+# Rust toolchain) the app compiles without the bridge and RedFlagController
+# falls back to its Java socket supervisor.
+set(REDFLAG_ARCHIVE ${CMAKE_CURRENT_SOURCE_DIR}/prebuild/lib/${ANDROID_ABI}/libowpengram_redflag.a)
+if (EXISTS ${REDFLAG_ARCHIVE})
+    add_library(redflag STATIC IMPORTED)
+    set_target_properties(redflag PROPERTIES
+            IMPORTED_LOCATION ${REDFLAG_ARCHIVE})
+    target_sources(${NATIVE_LIB} PRIVATE redflag/redflag_jni.cpp)
+    target_link_libraries(${NATIVE_LIB} redflag)
+    message(STATUS "redFlag Rust wake engine: ${REDFLAG_ARCHIVE}")
+else()
+    message(STATUS "redFlag Rust wake engine not built; Java fallback only")
+endif()

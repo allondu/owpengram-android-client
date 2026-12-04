@@ -105,6 +105,8 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
 
     private int notificationsServiceRow;
     private int notificationsServiceConnectionRow;
+    private int keepAliveNotificationRow;
+    private int redFlagRow;
 
     private int notificationsSectionRow;
     @Keep
@@ -217,6 +219,8 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
         otherSectionRow = rowCount++;
         notificationsServiceRow = rowCount++;
         notificationsServiceConnectionRow = rowCount++;
+        keepAliveNotificationRow = rowCount++;
+        redFlagRow = rowCount++;
         androidAutoAlertRow = -1;
         repeatRow = rowCount++;
         resetSection2Row = rowCount++;
@@ -767,6 +771,13 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                 editor.putBoolean("pushService", !enabled);
                 editor.commit();
                 ApplicationLoader.startPushService();
+            } else if (position == keepAliveNotificationRow) {
+                SharedPreferences global = MessagesController.getGlobalNotificationsSettings();
+                enabled = ApplicationLoader.isKeepAliveNotificationEnabled();
+                global.edit().putBoolean("keepAliveNotification", !enabled).commit();
+                ApplicationLoader.startPushService();
+            } else if (position == redFlagRow) {
+                presentFragment(new RedFlagSettingsActivity());
             } else if (position == callsVibrateRow) {
                 if (getParentActivity() == null) {
                     return;
@@ -1032,6 +1043,8 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                         checkCell.setTextAndValueAndCheck(getString("NotificationsService", R.string.NotificationsService), getString("NotificationsServiceInfo", R.string.NotificationsServiceInfo), preferences.getBoolean("pushService", getMessagesController().keepAliveService), true, true);
                     } else if (position == notificationsServiceConnectionRow) {
                         checkCell.setTextAndValueAndCheck(getString("NotificationsServiceConnection", R.string.NotificationsServiceConnection), getString("NotificationsServiceConnectionInfo", R.string.NotificationsServiceConnectionInfo), preferences.getBoolean("pushConnection", getMessagesController().backgroundConnection), true, true);
+                    } else if (position == keepAliveNotificationRow) {
+                        checkCell.setTextAndValueAndCheck(getString("RedFlagKeepAliveNotification", R.string.RedFlagKeepAliveNotification), getString("RedFlagKeepAliveNotificationInfo", R.string.RedFlagKeepAliveNotificationInfo), ApplicationLoader.isKeepAliveNotificationEnabled(), true, false);
                     } else if (position == badgeNumberShowRow) {
                         checkCell.setTextAndCheck(getString("BadgeNumberShow", R.string.BadgeNumberShow), getNotificationsController().showBadgeNumber, true);
                     } else if (position == badgeNumberMutedRow) {
@@ -1052,6 +1065,8 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                     settingsCell.setMultilineDetail(true);
                     if (position == resetNotificationsRow) {
                         settingsCell.setTextAndValue(getString("ResetAllNotifications", R.string.ResetAllNotifications), getString("UndoAllCustom", R.string.UndoAllCustom), false);
+                    } else if (position == redFlagRow) {
+                        settingsCell.setTextAndValue(getString(R.string.RedFlag), getString(R.string.RedFlagInfo), true);
                     }
                     break;
                 }
@@ -1210,13 +1225,13 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                     position == callsSectionRow || position == badgeNumberSection || position == inappSectionRow ||
                     position == notificationsSectionRow || position == accountsSectionRow) {
                 return 0;
-            } else if (position == inappSoundRow || position == inappVibrateRow || position == notificationsServiceConnectionRow ||
+            } else if (position == inappSoundRow || position == inappVibrateRow || position == notificationsServiceConnectionRow || position == keepAliveNotificationRow ||
                     position == inappPreviewRow || position == contactJoinedRow || position == pinnedMessageRow ||
                     position == notificationsServiceRow || position == badgeNumberMutedRow || position == badgeNumberMessagesRow ||
                     position == badgeNumberShowRow || position == inappPriorityRow || position == inchatSoundRow ||
                     position == androidAutoAlertRow || position == accountsAllRow) {
                 return 1;
-            } else if (position == resetNotificationsRow) {
+            } else if (position == resetNotificationsRow || position == redFlagRow) {
                 return 2;
             } else if (position == privateRow || position == groupRow || position == channelsRow || position == storiesRow || position == reactionsRow) {
                 return 3;

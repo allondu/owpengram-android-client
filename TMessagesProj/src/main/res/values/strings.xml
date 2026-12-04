@@ -2550,6 +2550,15 @@
     <string name="BatteryOptimizationTitle">Allow background activity?</string>
     <string name="BatteryOptimizationMessage">To receive messages reliably in the background, OwpenGram needs an exception from battery optimization. Without it, the system may delay or block notifications.</string>
     <string name="NotificationsServiceConnectionInfo">Keep a low impact background connection to OwpenGram for reliable notifications.</string>
+    <string name="RedFlag">redFlag</string>
+    <string name="RedFlagInfo">Experimental: receive messages without Google Firebase Cloud Messaging.</string>
+    <string name="RedFlagWatching">Instant receive without FCM</string>
+    <string name="RedFlagWatchingInfo">Uses OwpenGram's own push connection instead of Firebase, so messages arrive while the app is running and the connection is alive.</string>
+    <string name="RedFlagRust">Rust wake engine</string>
+    <string name="RedFlagRustActive">Native engine loaded. It notices network changes early and reconnects before the next timer tick.</string>
+    <string name="RedFlagRustMissing">Native engine not built in this APK. The Java socket supervisor is used instead.</string>
+    <string name="RedFlagKeepAliveNotification">Keep-Alive Notification</string>
+    <string name="RedFlagKeepAliveNotificationInfo">Keep the connection alive without an ongoing notification. Messages still arrive while the app is running, but Android may stop the process sooner in the background.</string>
     <string name="SortBy">Sort By</string>
     <string name="ImportContacts">Import Contacts</string>
     <string name="SortFirstName">First name</string>
