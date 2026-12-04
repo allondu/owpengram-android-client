@@ -1,0 +1,29 @@
+name: sync-upstream
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: sync/upstream-13.2.1
+          fetch-depth: 200
+      - name: Merge upstream 13.2.1 and apply our resolutions
+        run: |
+          set -euo pipefail
+          git config user.name "OwpenGram Sync"
+          git config user.email "sync@owpengram.local"
+          git remote add upstream https://github.com/owpengram/owpengram-android-client.git
+          git fetch --no-tags --depth=100 upstream main
+          git merge --no-ff --no-edit -X ours FETCH_HEAD
+          git apply --check .github/upstream-sync/resolution.patch
+          git apply .github/upstream-sync/resolution.patch
+          git add -A
+          git commit --amend --no-edit
+          echo "=== merged commit ==="
+          git log --oneline --graph -4
+          git diff --stat HEAD^1 HEAD | tail -10
+          git push origin HEAD:sync/upstream-13.2.1

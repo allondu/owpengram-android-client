@@ -1,0 +1,166 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+index 45b53227ba..5b9ad1414e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+@@ -31,8 +31,9 @@ public class BuildVars {
+     public static boolean CHECK_UPDATES = true;
+     public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
+     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
+-    // The OwpenGram release as a code: N * 1000 + M for tag \"ON.M\" (O10 = 10000,
+-    // O10.1 = 10001). 0 is a local dev build. owpengramBuildLabel() shows it.
++    // The OwpenGram release as a code: major * 100 + letter for a tag
++    // O<major>.<letter> (O20.a = 2001); legacy O<N> uses N. 0 is a local dev
++    // build; getOwpenGramVersion() shows it.
+     public static int OWPENGRAM_BUILD = BuildConfig.OWPENGRAM_BUILD;
+ 
+     /**
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsService.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsService.java
+index 78ee1a10e3..ac10ecb737 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsService.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsService.java
+@@ -26,6 +26,33 @@ public class NotificationsService extends Service {
+     public static final int NOTIFICATION_ID = 36;
+ 
+     private volatile boolean initFailed;
++    // OwpenGram: the keep-alive notification shows one little face instead of
++    // a dry \"Keep-Alive Service\" title -- owls first (Owpi), then a few friends.
++    // A new one is picked every time the service starts.
++    private static final String[] FACES = new String[]{
++            \"{O,o}\",
++            \"{o,O}\",
++            \"(◉Θ◉)\",
++            \"(ʘ‿ʘ)\",
++            \"(⊙v⊙)\",
++            \"(•ө•)\",
++            \"(◕ᴗ◕✿)\",
++            \"(｡◕‿◕｡)\",
++            \"(✿◠‿◠)\",
++            \"(≧◡≦)\",
++            \"•ᴗ•\",
++            \"(˘ω˘)\",
++            \"(=^･ω･^=)\",
++            \"ʕ•ᴥ•ʔ\",
++            \"(っ˘ڡ˘ς)\",
++            \"ヽ(•‿•)ノ\",
++            \"(～￣▽￣)～\",
++            \"¯\\\\_(ツ)_/¯\",
++            \"(つ✧ω✧)つ\",
++            \"( ˘▽˘)っ♨\",
++    };
++
++    private static final Random random = new Random();
+ 
+     @Override
+     public void onCreate() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index 44585a1472..cab2892c7c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -6519,12 +6519,18 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+     @Override
+     public void onNewIntent(Intent intent) {
+         super.onNewIntent(intent);
++        // a fold / unfold in the background may already have switched isTablet() (the application gets the new
++        // configuration first) while this activity's layouts are still the old ones: switch them before opening anything
++        invalidateTabletMode();
++        checkLayout();
+         checkUpdateFromIntent(intent);
+         handleIntent(intent, true, false, false, null, true, true);
+     }
+ 
+     public void onNewIntent(Intent intent, Browser.Progress progress) {
+         super.onNewIntent(intent);
++        invalidateTabletMode();
++        checkLayout();
+         checkUpdateFromIntent(intent);
+         handleIntent(intent, true, false, false, progress, true, false);
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index cc7016b990..478cc6a650 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -5935,6 +5935,26 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         showDialog(builder.create());
+     }
+ 
++    private static final RectF captureViewRect = new RectF();
++
++    /** The header is far from some areas of the capture, e.g. the tabs: not recorded for them. */
++    private static boolean isUnderGlass(View view, RectF position, ViewGroup root) {
++        return ViewPositionWatcher.computeRectInParent(view, root, captureViewRect) && RectF.intersects(captureViewRect, position);
++    }
++
++    private static void captureHeaderImage(View view, Canvas canvas, RectF position, ViewGroup root) {
++        if (view == null || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0 || !isUnderGlass(view, position, root)) {
++            return;
++        }
++        // as its parent draws it: scrolled, e.g. the pager of the photos on a page after the first
++        Blur3Utils.captureRelativeParent((c, p) -> {
++            c.save();
++            c.translate(-view.getScrollX(), -view.getScrollY());
++            view.draw(c);
++            c.restore();
++        }, canvas, position, view, root, (int) (0xFF * view.getAlpha()));
++    }
++
+     private void toggleNoForwards(boolean enabled) {
+         getMessagesController().toggleChatNoForwards(userId, 0, enabled, (res, err) -> {
+             if (finishFragmentIfPreviousIsChatActivity()) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ReactionsDoubleTapManageActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ReactionsDoubleTapManageActivity.java
+index f680664e8b..07cb332b94 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ReactionsDoubleTapManageActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ReactionsDoubleTapManageActivity.java
+@@ -46,7 +46,6 @@ import java.util.List;
+ public class ReactionsDoubleTapManageActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
+ 
+     private final boolean storyMode;
+-    private LinearLayout contentView;
+     private RecyclerListView listView;
+     private RecyclerView.Adapter listAdapter;
+ 
+@@ -83,15 +82,14 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
+     }
+ 
+     @Override
+-    public View createView(Context context) {
+-        actionBar.setTitle(LocaleController.getString(storyMode ? R.string.StoryReactionPickerTitle : R.string.Reactions));
+-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+-        actionBar.setAllowOverlayTitle(true);
++    protected boolean useSimpleActionBar() {
++        return true;
++    }
+ 
+     @Override
+     public View createView(Context context) {
+         setHasOwnBackground(true);
+-        simpleActionBar.setTitle(LocaleController.getString(R.string.Reactions));
++        simpleActionBar.setTitle(LocaleController.getString(storyMode ? R.string.StoryReactionPickerTitle : R.string.Reactions));
+         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+ 
+         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+@@ -222,8 +220,8 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
+ 
+             TextView textView = new TextView(context);
+             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+-            textView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+-            textView.setText(LocaleController.getString(storyMode ? R.string.StoryReactionSetting : R.string.DoubleTapSetting));
++            ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText, ReactionsDoubleTapManageActivity.this.getResourceProvider());
++            textView.setText(LocaleController.getString((storyMode ? R.string.StoryReactionSetting : R.string.DoubleTapSetting)));
+             addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, 48, 0));
+ 
+             imageDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, AndroidUtilities.dp(24));
+diff --git a/gradle.properties b/gradle.properties
+index db5722b9dd..37985b458c 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -13,8 +13,8 @@
+ # http://www.gradle.org/docs/current/userguide/multi_project_builds.html#sec:decoupled_projects
+ # org.gradle.parallel=true
+ #Sat Mar 12 05:53:50 MSK 2016
+-APP_VERSION_CODE=7237
+-APP_VERSION_NAME=13.1.1
++APP_VERSION_CODE=7291
++APP_VERSION_NAME=13.2.1
+ # The OwpenGram release version this build belongs to (GitHub tag O<version>). The build script
+ # passes its numeric code as -POWPENGRAM_BUILD=<code>, which overrides this value. New releases
+ # encode O<major>.<letter> as major*100+letter (O20.a = 2001); legacy O<N> uses N. 0 = local
