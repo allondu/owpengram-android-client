@@ -6,7 +6,7 @@ index 45b53227ba..5b9ad1414e 100644
      public static boolean CHECK_UPDATES = true;
      public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
      public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
--    // The OwpenGram release as a code: N * 1000 + M for tag \"ON.M\" (O10 = 10000,
+-    // The OwpenGram release as a code: N * 1000 + M for tag "ON.M" (O10 = 10000,
 -    // O10.1 = 10001). 0 is a local dev build. owpengramBuildLabel() shows it.
 +    // The OwpenGram release as a code: major * 100 + letter for a tag
 +    // O<major>.<letter> (O20.a = 2001); legacy O<N> uses N. 0 is a local dev
@@ -23,29 +23,29 @@ index 78ee1a10e3..ac10ecb737 100644
  
      private volatile boolean initFailed;
 +    // OwpenGram: the keep-alive notification shows one little face instead of
-+    // a dry \"Keep-Alive Service\" title -- owls first (Owpi), then a few friends.
++    // a dry "Keep-Alive Service" title -- owls first (Owpi), then a few friends.
 +    // A new one is picked every time the service starts.
 +    private static final String[] FACES = new String[]{
-+            \"{O,o}\",
-+            \"{o,O}\",
-+            \"(◉Θ◉)\",
-+            \"(ʘ‿ʘ)\",
-+            \"(⊙v⊙)\",
-+            \"(•ө•)\",
-+            \"(◕ᴗ◕✿)\",
-+            \"(｡◕‿◕｡)\",
-+            \"(✿◠‿◠)\",
-+            \"(≧◡≦)\",
-+            \"•ᴗ•\",
-+            \"(˘ω˘)\",
-+            \"(=^･ω･^=)\",
-+            \"ʕ•ᴥ•ʔ\",
-+            \"(っ˘ڡ˘ς)\",
-+            \"ヽ(•‿•)ノ\",
-+            \"(～￣▽￣)～\",
-+            \"¯\\\\_(ツ)_/¯\",
-+            \"(つ✧ω✧)つ\",
-+            \"( ˘▽˘)っ♨\",
++            "{O,o}",
++            "{o,O}",
++            "(◉Θ◉)",
++            "(ʘ‿ʘ)",
++            "(⊙v⊙)",
++            "(•ө•)",
++            "(◕ᴗ◕✿)",
++            "(｡◕‿◕｡)",
++            "(✿◠‿◠)",
++            "(≧◡≦)",
++            "•ᴗ•",
++            "(˘ω˘)",
++            "(=^･ω･^=)",
++            "ʕ•ᴥ•ʔ",
++            "(っ˘ڡ˘ς)",
++            "ヽ(•‿•)ノ",
++            "(～￣▽￣)～",
++            "¯\\_(ツ)_/¯",
++            "(つ✧ω✧)つ",
++            "( ˘▽˘)っ♨",
 +    };
 +
 +    private static final Random random = new Random();
