@@ -1,7 +1,7 @@
 name: Apply presence restore and login error
 
-# One-off helper: presence comes straight from the O20.e commit, so only the
-# small login-screen change needs the file API. The workflow is dispatched
+# One-off helper: presence files come straight from the O20.e commit, so only
+# the small login-screen change needs the file API. The workflow is dispatched
 # explicitly because a push made with GITHUB_TOKEN does not start workflows.
 on:
   workflow_dispatch:
@@ -21,7 +21,9 @@ jobs:
       - name: Restore presence from O20.e and add the login error
         run: |
           git fetch --no-tags --depth=1 origin 8719137a03a0f94f38f6e1bc99308dd4951fbe8f
-          git checkout -B main FETCH_HEAD
+          git checkout FETCH_HEAD -- \
+            TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java \
+            TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
           python3 - <<'PY'
           import io
           p = 'TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java'
