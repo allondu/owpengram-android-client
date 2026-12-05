@@ -1237,11 +1237,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         UserConfig.getInstance(0).saveConfig(false);
 
         checkCurrentAccount();
-        // OwpenGram: only the active account is online. Mark the account we
-        // left (and every other signed-in account) offline right away and show
-        // the new one online, instead of leaving accounts online until their
-        // own timers fire.
-        MessagesController.updatePresenceForActiveAccount(account);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.activeAccountChanged, account);
         if (AndroidUtilities.isTablet()) {
             layersActionBarLayout.removeAllFragments();

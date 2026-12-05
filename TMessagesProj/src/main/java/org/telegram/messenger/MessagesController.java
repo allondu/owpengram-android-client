@@ -10580,70 +10580,6 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
-    /**
-     * OwpenGram: presence follows the active account only. Every signed-in
-     * account used to send account.updateStatus(false) on its own timer, which
-     * made all accounts look online. This also sends the switch immediately
-     * instead of waiting for the next timer tick.
-     */
-    public void updateOnlineStatusForAccount(boolean online) {
-        if (!getUserConfig().isClientActivated()) {
-            return;
-        }
-        if (online && currentAccount != UserConfig.selectedAccount) {
-            return;
-        }
-        if (statusRequest != 0) {
-            getConnectionsManager().cancelRequest(statusRequest, true);
-            statusRequest = 0;
-        }
-        statusSettingState = online ? 1 : 2;
-        TL_account.updateStatus req = new TL_account.updateStatus();
-        req.offline = !online;
-        statusRequest = getConnectionsManager().sendRequest(req, (response, error) -> {
-            if (error == null) {
-                if (online) {
-                    lastStatusUpdateTime = System.currentTimeMillis();
-                    offlineSent = false;
-                } else {
-                    offlineSent = true;
-                }
-            } else if (lastStatusUpdateTime != 0) {
-                lastStatusUpdateTime += 5000;
-            }
-            statusRequest = 0;
-        });
-    }
-
-    /**
-     * OwpenGram: only the account that is on screen is online. Every other
-     * signed-in account is marked offline right away, so switching accounts
-     * never leaves the accounts you left behind looking online.
-     */
-    public static void updatePresenceForActiveAccount(int activeAccount) {
-        final boolean online = !ApplicationLoader.mainInterfacePaused;
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (!UserConfig.getInstance(a).isClientActivated()) {
-                continue;
-            }
-            final MessagesController controller = getInstance(a);
-            if (a == activeAccount) {
-                controller.updateOnlineStatusForAccount(online);
-            } else {
-                controller.updateOnlineStatusForAccount(false);
-            }
-        }
-    }
-
-    /**
-     * OwpenGram: while the app's own push connection (keep-alive / redFlag) is
-     * what receives messages, the active account must not be marked offline in
-     * the background: the server only pushes updates to an online session.
-     */
-    private boolean shouldKeepPresenceOnline() {
-        return currentAccount == UserConfig.selectedAccount && ApplicationLoader.isPushServiceEnabled();
-    }
-
     public void updateTimerProc() {
         long currentTime = System.currentTimeMillis();
 
@@ -10651,7 +10587,7 @@ public class MessagesController extends BaseController implements NotificationCe
         checkReadTasks();
 
         if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue && currentAccount == UserConfig.selectedAccount) {
+            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
@@ -10676,7 +10612,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         });
                     }
                 }
-            } else if (!shouldKeepPresenceOnline() && statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
+            } else if (statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
                 statusSettingState = 2;
                 if (statusRequest != 0) {
                     getConnectionsManager().cancelRequest(statusRequest, true);
