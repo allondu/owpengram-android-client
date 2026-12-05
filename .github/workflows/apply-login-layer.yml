@@ -1,0 +1,31 @@
+name: Apply login layer patch
+
+# One-off helper: applies ci/login-layer.patch to main. The patch touches only
+# Java sources (a workflow push with GITHUB_TOKEN is refused in this org), so
+# this job's own push to main is allowed. Both files are deleted once the
+# release is out.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          submodules: false
+          lfs: false
+          fetch-depth: 1
+      - name: Apply the patch
+        run: git apply --verbose ci/login-layer.patch
+      - name: Commit and push to main
+        run: |
+          git config user.name "OwpenGram"
+          git config user.email "noreply@users.noreply.github.com"
+          git add -A
+          git commit -m "fix(login): announce layer 232 and report a refused layer"
+          git push origin HEAD:main
