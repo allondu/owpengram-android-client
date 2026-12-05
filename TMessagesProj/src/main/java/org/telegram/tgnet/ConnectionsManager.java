@@ -92,6 +92,17 @@ public class ConnectionsManager extends BaseController {
     // Keep in sync with UPLOAD_CONNECTIONS_COUNT in tgnet/Defines.h.
     public final static int UploadConnectionsCountPremium = 8;
 
+    // OwpenGram: the API layer this build announces in invokeWithLayer. A
+    // self-hosted server admits a client on the exact layer it announces (the
+    // O9 server line speaks 225-232), so the 233 this 13.2.1 tree was
+    // generated from was refused with 400 CONNECTION_LAYER_INVALID, which the
+    // login screen never showed. Layer 233 only adds new constructors (bot
+    // widgets, Firebase PNV sign-in): it changes no field of any layer-232
+    // constructor, so announcing 232 keeps every pre-existing request
+    // byte-identical, is still accepted by O10 servers (225-233) and by
+    // Telegram's own cloud, and is the layer the last working release spoke.
+    public final static int ANNOUNCED_LAYER = 232;
+
     public final static int FileTypePhoto = 0x01000000;
     public final static int FileTypeVideo = 0x02000000;
     public final static int FileTypeAudio = 0x03000000;
@@ -272,7 +283,7 @@ public class ConnectionsManager extends BaseController {
         if (getUserConfig().getCurrentUser() != null) {
             userPremium = getUserConfig().getCurrentUser().premium;
         }
-        init(SharedConfig.buildVersion(), TLRPC.LAYER, BuildVars.APP_ID, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, FileLog.getNetworkLogPath(), pushString, fingerprint, timezoneOffset, getUserConfig().getClientUserId(), userPremium, enablePushConnection);
+        init(SharedConfig.buildVersion(), ANNOUNCED_LAYER, BuildVars.APP_ID, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, FileLog.getNetworkLogPath(), pushString, fingerprint, timezoneOffset, getUserConfig().getClientUserId(), userPremium, enablePushConnection);
     }
 
     private String getRegId() {

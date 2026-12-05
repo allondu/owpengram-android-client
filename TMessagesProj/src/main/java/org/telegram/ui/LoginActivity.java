@@ -3476,14 +3476,19 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString("CodeExpired", R.string.CodeExpired));
                         } else if (error.text.startsWith("FLOOD_WAIT")) {
                             needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString("FloodWait", R.string.FloodWait));
+                        } else if (error.text.contains("CONNECTION_LAYER_INVALID") || error.text.contains("CONNECTION_NOT_INITED")) {
+                            // OwpenGram: a self-hosted server admits a client only on the
+                            // exact API layer it announces and refuses every other one,
+                            // which the phone screen used to swallow without a word.
+                            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), "This server did not accept this build's protocol layer (" + ConnectionsManager.ANNOUNCED_LAYER + "). Update the server, or install a build that speaks a layer it supports.");
                         } else if (error.code != -1000) {
                             AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
                         } else {
-                            // OwpenGram: a server that does not accept the layer this build
-                            // announces refuses locally, which used to leave the phone screen
-                            // sitting there without a word.
-                            final String detail = error.text != null && !error.text.isEmpty() ? error.text : "no reply";
-                            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), "This server did not accept the login request (" + detail + "). It may not support this build's protocol layer (" + TLRPC.LAYER + "). Update the server, or install a build that matches it.");
+                            // OwpenGram: the request ended without any answer this client
+                            // could read (the server dropped or garbled it), which used to
+                            // leave the phone screen sitting there without a word.
+                            final String detail = error.text != null && !error.text.isEmpty() ? error.text : "no answer";
+                            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), "The server did not answer the login request (" + detail + "). Check that the server is running and reachable at the address this build connects to.");
                         }
                     }
                 }
