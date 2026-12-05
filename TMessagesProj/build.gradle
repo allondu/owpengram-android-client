@@ -155,6 +155,8 @@ android {
 
         multiDexEnabled true
 
+        buildConfigField "String", "REDFLAG_VERSION", "\"" + owpengramRedflagVersion() + "\""
+
         externalNativeBuild {
             cmake {
                 version '3.22.1'
@@ -171,7 +173,7 @@ android {
             multiDexEnabled true
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
-            buildConfigField "int", "OWPENGRAM_BUILD", owpengramBuildCode(OWPENGRAM_BUILD).toString()
+            buildConfigField "int", "OWPENGRAM_BUILD", owpengramReleaseCode(OWPENGRAM_BUILD).toString()
             buildConfigField "String", "BETA_URL", "\"" + getProps("BETA_PRIVATE_URL") + "\""
             buildConfigField "boolean", "DEBUG_VERSION", "true"
             buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "true"
@@ -185,7 +187,7 @@ android {
             multiDexEnabled true
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
-            buildConfigField "int", "OWPENGRAM_BUILD", owpengramBuildCode(OWPENGRAM_BUILD).toString()
+            buildConfigField "int", "OWPENGRAM_BUILD", owpengramReleaseCode(OWPENGRAM_BUILD).toString()
             buildConfigField "String", "BETA_URL", "\"" + getProps("BETA_PRIVATE_URL") + "\""
             buildConfigField "boolean", "DEBUG_VERSION", "true"
             buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "true"
@@ -199,7 +201,7 @@ android {
             multiDexEnabled true
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
-            buildConfigField "int", "OWPENGRAM_BUILD", owpengramBuildCode(OWPENGRAM_BUILD).toString()
+            buildConfigField "int", "OWPENGRAM_BUILD", owpengramReleaseCode(OWPENGRAM_BUILD).toString()
             buildConfigField "String", "BETA_URL", "\"" + getProps("BETA_PUBLIC_URL") + "\""
             buildConfigField "boolean", "DEBUG_VERSION", "true"
             buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "false"
@@ -213,7 +215,7 @@ android {
             multiDexEnabled true
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
-            buildConfigField "int", "OWPENGRAM_BUILD", owpengramBuildCode(OWPENGRAM_BUILD).toString()
+            buildConfigField "int", "OWPENGRAM_BUILD", owpengramReleaseCode(OWPENGRAM_BUILD).toString()
             buildConfigField "String", "BETA_URL", "\"" + getProps("BETA_HARDCORE_URL") + "\""
             buildConfigField "boolean", "DEBUG_VERSION", "true"
             buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "true"
@@ -227,7 +229,7 @@ android {
             multiDexEnabled true
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
-            buildConfigField "int", "OWPENGRAM_BUILD", owpengramBuildCode(OWPENGRAM_BUILD).toString()
+            buildConfigField "int", "OWPENGRAM_BUILD", owpengramReleaseCode(OWPENGRAM_BUILD).toString()
             buildConfigField "String", "BETA_URL", "\"\""
             buildConfigField "boolean", "DEBUG_VERSION", "false"
             buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "false"
@@ -241,7 +243,7 @@ android {
             multiDexEnabled true
             ndk.debugSymbolLevel = 'FULL'
             buildConfigField "String", "BUILD_VERSION_STRING", "\"" + APP_VERSION_NAME + "\""
-            buildConfigField "int", "OWPENGRAM_BUILD", owpengramBuildCode(OWPENGRAM_BUILD).toString()
+            buildConfigField "int", "OWPENGRAM_BUILD", owpengramReleaseCode(OWPENGRAM_BUILD).toString()
             buildConfigField "String", "BETA_URL", "\"\""
             buildConfigField "boolean", "DEBUG_VERSION", "false"
             buildConfigField "boolean", "DEBUG_PRIVATE_VERSION", "false"
@@ -254,19 +256,48 @@ android {
 }
 
 
-// OwpenGram release: "N" or "N.M" (tag ON / ON.M). The app compares one number,
-// the release code N * 1000 + M, so O10 < O10.1 < O10.2 < O11.
-def owpengramBuildCode(String value) {
-    def match = (value.trim() =~ /^(\d+)(?:\.(\d+))?$/)
+// OwpenGram release: the GitHub tag is ON.letter (O20.a, O20.d) or the legacy
+// ON. The release code is major * 100 + letter (O20.a = 2001, O20.d = 2004),
+// the same number BuildVars.getOwpenGramVersion() and OwpengramUpdater use,
+// so the release offered on GitHub and the version shown in Settings agree.
+// A bare number is accepted as an already encoded code (older build scripts
+// passed the workflow's 2004) or as a legacy release (O19 = 19) so a manual
+// -POWPENGRAM_BUILD works with either form.
+def owpengramReleaseCode(String value) {
+    def match = (value.trim() =~ /^(\d+)(?:\.([a-z0-9]+))?$/)
     if (!match.matches()) {
-        throw new GradleException("OWPENGRAM_BUILD must be N or N.M (for example 10 or 10.1), got '${value}'")
+        throw new GradleException("OWPENGRAM_BUILD must be N, N.letter or an encoded code (for example 20.d), got '${value}'")
     }
     def major = match.group(1) as int
-    def minor = match.group(2) ? (match.group(2) as int) : 0
-    if (minor > 999) {
-        throw new GradleException("OWPENGRAM_BUILD minor part must be below 1000, got '${value}'")
+    def part = match.group(2)
+    if (part == null) {
+        return major
     }
-    return major * 1000 + minor
+    if (part ==~ /\d+/) {
+        def minor = part as int
+        if (minor > 26) {
+            throw new GradleException("OWPENGRAM_BUILD number after the dot must be below 27, got '${value}'")
+        }
+        return major * 100 + minor
+    }
+    if (part.length() != 1 || part.compareTo('a') < 0 || part.compareTo('z') > 0) {
+        throw new GradleException("OWPENGRAM_BUILD letter must be a-z, got '${value}'")
+    }
+    // 'a' is 97, so letter - 96 = 1 for O20.a
+    return major * 100 + (part.bytes[0] as int) - 96
+}
+
+// The redFlag wake engine has its own version (jni/redflag/Cargo.toml); the
+// Settings footer shows it next to the OwpenGram release.
+def owpengramRedflagVersion() {
+    def manifest = file('jni/redflag/Cargo.toml')
+    if (manifest.exists()) {
+        def match = (manifest.text =~ /(?m)^\s*version\s*=\s*"([^"]+)"/)
+        if (match.find()) {
+            return match.group(1)
+        }
+    }
+    return '0'
 }
 
 def getProps(String propName) {

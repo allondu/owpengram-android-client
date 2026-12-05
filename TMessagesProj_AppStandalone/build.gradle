@@ -128,10 +128,11 @@ android {
         }
     }
 
-    // The O<N> release number is folded into the Android version code, so every
+    // The OwpenGram release is folded into the Android version code, so every
     // published release is a strictly newer build than the previous one. Local
-    // builds (OWPENGRAM_BUILD=0) keep the plain APP_VERSION_CODE.
-    defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE) + Integer.parseInt(OWPENGRAM_BUILD.toString())
+    // builds (OWPENGRAM_BUILD=0) keep the plain APP_VERSION_CODE. The encoded
+    // code is the one BuildVars/updater use: O20.d = 20 * 100 + 4 = 2004.
+    defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE) + owpengramBuildCode(OWPENGRAM_BUILD.toString())
 
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
@@ -183,3 +184,25 @@ android {
 // org.telegram.*/com.owpengram.messenger.beta), і додавати такий запис
 // вручну без доступу до Firebase-консолі неможливо/непотрібно.
 // apply plugin: 'com.google.gms.google-services'
+
+// Same encoding as TMessagesProj's owpengramReleaseCode: the tag O20.d is
+// 20 * 100 + 4 = 2004, a legacy O19 is 19 and an already encoded 2004 is
+// accepted as is. The version code multiplier matches the builds that already
+// shipped, so an update never has a lower versionCode than the installed APK.
+def owpengramBuildCode(String value) {
+    def match = (value.trim() =~ /^(\d+)(?:\.([a-z0-9]+))?$/)
+    if (!match.matches()) {
+        throw new GradleException("OWPENGRAM_BUILD must be N, N.letter or an encoded code (for example 20.d), got '${value}'")
+    }
+    def major = match.group(1) as int
+    def part = match.group(2)
+    def code
+    if (part == null) {
+        code = major
+    } else if (part ==~ /\d+/) {
+        code = major * 100 + (part as int)
+    } else {
+        code = major * 100 + (part.bytes[0] as int) - 96
+    }
+    return code * 1000
+}

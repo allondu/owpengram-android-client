@@ -1337,12 +1337,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     }
                     break;
             }
-            String versionName = pInfo.versionName;
-            // OwpenGram release version from the build script (-POWPENGRAM_BUILD=code);
-            // 0 is a local dev build.
-            versionName += BuildVars.OWPENGRAM_BUILD > 0 ? "_O" + BuildVars.getOwpenGramVersion() : "_dev";
-
-            return "OwpenGram " + String.format(Locale.US, "v%s (%d)\n%s", versionName, code, abi);
+            // What the build is called, the OwpenGram release it belongs to
+            // (-POWPENGRAM_BUILD=20.d, 0 is a local dev build) and the redFlag
+            // wake engine version, so all three are visible in one place.
+            final String release = BuildVars.OWPENGRAM_BUILD > 0 ? "O" + BuildVars.getOwpenGramVersion() : null;
+            final StringBuilder text = new StringBuilder();
+            text.append(String.format(Locale.US, "OwpenGram v%s (%d)", pInfo.versionName, code));
+            if (release != null) {
+                text.append(" \u00b7 release ").append(release);
+            } else {
+                text.append(" \u00b7 dev build");
+            }
+            if (!TextUtils.isEmpty(BuildVars.REDFLAG_VERSION)) {
+                text.append(" \u00b7 redFlag ").append(BuildVars.REDFLAG_VERSION);
+            }
+            text.append("\n").append(abi);
+            return text.toString();
         } catch (Exception e) {
             FileLog.e(e);
         }

@@ -10615,6 +10615,35 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
+    /**
+     * OwpenGram: only the account that is on screen is online. Every other
+     * signed-in account is marked offline right away, so switching accounts
+     * never leaves the accounts you left behind looking online.
+     */
+    public static void updatePresenceForActiveAccount(int activeAccount) {
+        final boolean online = !ApplicationLoader.mainInterfacePaused;
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (!UserConfig.getInstance(a).isClientActivated()) {
+                continue;
+            }
+            final MessagesController controller = getInstance(a);
+            if (a == activeAccount) {
+                controller.updateOnlineStatusForAccount(online);
+            } else {
+                controller.updateOnlineStatusForAccount(false);
+            }
+        }
+    }
+
+    /**
+     * OwpenGram: while the app's own push connection (keep-alive / redFlag) is
+     * what receives messages, the active account must not be marked offline in
+     * the background: the server only pushes updates to an online session.
+     */
+    private boolean shouldKeepPresenceOnline() {
+        return currentAccount == UserConfig.selectedAccount && ApplicationLoader.isPushServiceEnabled();
+    }
+
     public void updateTimerProc() {
         long currentTime = System.currentTimeMillis();
 
@@ -10647,7 +10676,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         });
                     }
                 }
-            } else if (statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
+            } else if (!shouldKeepPresenceOnline() && statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
                 statusSettingState = 2;
                 if (statusRequest != 0) {
                     getConnectionsManager().cancelRequest(statusRequest, true);

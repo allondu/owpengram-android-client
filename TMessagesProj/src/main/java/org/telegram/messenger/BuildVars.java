@@ -31,6 +31,9 @@ public class BuildVars {
     public static boolean CHECK_UPDATES = true;
     public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
+    // The redFlag wake engine's own version (jni/redflag/Cargo.toml), shown next to
+    // the OwpenGram release in Settings.
+    public static String REDFLAG_VERSION = BuildConfig.REDFLAG_VERSION;
     // The OwpenGram release as a code: major * 100 + letter for a tag
     // O<major>.<letter> (O20.a = 2001); legacy O<N> uses N. 0 is a local dev
     // build; getOwpenGramVersion() shows it.
