@@ -5039,7 +5039,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (keelAliveChanged) {
             ApplicationLoader.startPushService();
             ConnectionsManager connectionsManager = getConnectionsManager();
-            connectionsManager.setPushConnectionEnabled(connectionsManager.isPushConnectionEnabled());
+            connectionsManager.setPushConnectionEnabled(connectionsManager.isBackgroundReceiveEnabled());
         }
         if (storiesChanged) {
             AndroidUtilities.runOnUIThread(() -> {

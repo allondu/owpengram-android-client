@@ -235,7 +235,7 @@ public class ConnectionsManager extends BaseController {
             config.mkdirs();
         }
         String configPath = config.toString();
-        boolean enablePushConnection = isPushConnectionEnabled();
+        boolean enablePushConnection = isBackgroundReceiveEnabled();
         try {
             systemLangCode = LocaleController.getSystemLocaleStringIso639().toLowerCase();
             langCode = LocaleController.getLocaleStringIso639().toLowerCase();
@@ -308,6 +308,16 @@ public class ConnectionsManager extends BaseController {
         } else {
             return MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("backgroundConnection", false);
         }
+    }
+
+    /**
+     * OwpenGram: this server has no FCM/APNs fallback, so the only way a message
+     * can reach the app while it is in the background is the MTProto connection
+     * itself. True when the user asked for exactly that: the background
+     * connection switch or the keep-alive service.
+     */
+    public boolean isBackgroundReceiveEnabled() {
+        return isPushConnectionEnabled() || ApplicationLoader.isPushServiceEnabled();
     }
 
     public long getCurrentTimeMillis() {
@@ -822,7 +832,13 @@ public class ConnectionsManager extends BaseController {
             if (lastPauseTime == 0) {
                 lastPauseTime = System.currentTimeMillis();
             }
-            native_pauseNetwork(currentAccount);
+            // With background receiving on, tgnet must not enter its background
+            // sleep: that suspends every generic connection after ten seconds and
+            // leaves the app deaf until it is opened again, which is exactly the
+            // "messages only arrive when I open the app" symptom.
+            if (!isBackgroundReceiveEnabled()) {
+                native_pauseNetwork(currentAccount);
+            }
         } else {
             if (appPaused) {
                 return;

@@ -392,7 +392,7 @@ void ConnectionsManager::select() {
         }
     }
 
-    if (lastPauseTime != 0 && llabs(now - lastPauseTime) >= nextSleepTimeout) {
+    if (!pushConnectionEnabled && lastPauseTime != 0 && llabs(now - lastPauseTime) >= nextSleepTimeout) {
         bool dontSleep = !requestingSaltsForDc.empty();
         if (!dontSleep) {
             for (auto & runningRequest : runningRequests) {
@@ -3987,7 +3987,9 @@ void ConnectionsManager::init(uint32_t version, int32_t layer, int32_t apiId, st
     currentNetworkType = networkType;
     networkAvailable = hasNetwork;
     currentPerformanceClass = performanceClass;
-    if (isPaused) {
+    // Background receiving needs the connection to stay up; starting already
+    // "paused" would put tgnet to sleep ten seconds later.
+    if (isPaused && !enablePushConnection) {
         lastPauseTime = getCurrentTimeMonotonicMillis();
     }
 
