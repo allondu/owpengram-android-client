@@ -2553,7 +2553,7 @@
     <string name="RedFlag">redFlag</string>
     <string name="RedFlagInfo">Experimental: receive messages without Google Firebase Cloud Messaging.</string>
     <string name="RedFlagWatching">Instant receive without FCM</string>
-    <string name="RedFlagWatchingInfo">Uses OwpenGram's own push connection instead of Firebase, so messages arrive while the app is running and the connection is alive.</string>
+    <string name="RedFlagWatchingInfo">Uses OwpenGram\'s own push connection instead of Firebase, so messages arrive while the app is running and the connection is alive.</string>
     <string name="RedFlagRust">Rust wake engine</string>
     <string name="RedFlagRustActive">Native engine loaded. It notices network changes early and reconnects before the next timer tick.</string>
     <string name="RedFlagRustMissing">Native engine not built in this APK. The Java socket supervisor is used instead.</string>
