@@ -28,22 +28,25 @@ jobs:
           import io
           p = 'TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java'
           s = io.open(p, encoding='utf-8', newline='').read()
-          old = '''                        } else if (error.code != -1000) {
-                              AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
-                          }
-          '''
-          new = '''                        } else if (error.code != -1000) {
-                              AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
-                          } else {
-                              // OwpenGram: a server that does not accept the layer this build
-                              // announces refuses locally, which used to leave the phone screen
-                              // sitting there without a word.
-                              final String detail = error.text != null && !error.text.isEmpty() ? error.text : "no reply";
-                              needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), "This server did not accept the login request (" + detail + "). It may not support this build's protocol layer (" + TLRPC.LAYER + "). Update the server, or install a build that matches it.");
-                          }
-          '''
-          assert s.count(old) == 1, s.count(old)
-          io.open(p, 'w', encoding='utf-8').write(s.replace(old, new))
+          key = 'AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);'
+          assert s.count(key) == 1, s.count(key)
+          i = s.index(key)
+          start = s.rfind('\n', 0, i) + 1
+          indent = s[start:i]
+          print('indent length', len(indent))
+          base = indent[:-4]
+          close = '\n' + base + '}'
+          j = s.index(close, i)
+          block = (' else {\n'
+                   + base + '    // OwpenGram: a server that does not accept the layer this build\n'
+                   + base + '    // announces refuses locally, which used to leave the phone screen\n'
+                   + base + '    // sitting there without a word.\n'
+                   + base + '    final String detail = error.text != null && !error.text.isEmpty() ? error.text : "no reply";\n'
+                   + base + '    needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), "This server did not accept the login request (" + detail + "). It may not support this build\'s protocol layer (" + TLRPC.LAYER + "). Update the server, or install a build that matches it.");\n'
+                   + base + '}')
+          s = s[:j] + close + block + s[j + len(close):]
+          io.open(p, 'w', encoding='utf-8').write(s)
+          print('login alert added')
           PY
           git status --short
           git diff --stat
