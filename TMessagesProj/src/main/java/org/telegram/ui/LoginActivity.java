@@ -3478,6 +3478,12 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                             needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString("FloodWait", R.string.FloodWait));
                         } else if (error.code != -1000) {
                             AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
+                        } else {
+                            // OwpenGram: a server that does not accept the layer this build
+                            // announces refuses locally, which used to leave the phone screen
+                            // sitting there without a word.
+                            final String detail = error.text != null && !error.text.isEmpty() ? error.text : "no reply";
+                            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), "This server did not accept the login request (" + detail + "). It may not support this build's protocol layer (" + TLRPC.LAYER + "). Update the server, or install a build that matches it.");
                         }
                     }
                 }
