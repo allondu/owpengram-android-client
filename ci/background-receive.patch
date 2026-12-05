@@ -1,0 +1,82 @@
+diff --git a/TMessagesProj/jni/tgnet/ConnectionsManager.cpp b/TMessagesProj/jni/tgnet/ConnectionsManager.cpp
+index 68d10ae6..3f65aefc 100644
+--- a/TMessagesProj/jni/tgnet/ConnectionsManager.cpp
++++ b/TMessagesProj/jni/tgnet/ConnectionsManager.cpp
+@@ -392,7 +392,7 @@ void ConnectionsManager::select() {
+         }
+     }
+ 
+-    if (lastPauseTime != 0 && llabs(now - lastPauseTime) >= nextSleepTimeout) {
++    if (!pushConnectionEnabled && lastPauseTime != 0 && llabs(now - lastPauseTime) >= nextSleepTimeout) {
+         bool dontSleep = !requestingSaltsForDc.empty();
+         if (!dontSleep) {
+             for (auto & runningRequest : runningRequests) {
+@@ -3987,7 +3987,9 @@ void ConnectionsManager::init(uint32_t version, int32_t layer, int32_t apiId, st
+     currentNetworkType = networkType;
+     networkAvailable = hasNetwork;
+     currentPerformanceClass = performanceClass;
+-    if (isPaused) {
++    // Background receiving needs the connection to stay up; starting already
++    // "paused" would put tgnet to sleep ten seconds later.
++    if (isPaused && !enablePushConnection) {
+         lastPauseTime = getCurrentTimeMonotonicMillis();
+     }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 285fe081..c035eddc 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -5039,7 +5039,7 @@ public class MessagesController extends BaseController implements NotificationCe
+         if (keelAliveChanged) {
+             ApplicationLoader.startPushService();
+             ConnectionsManager connectionsManager = getConnectionsManager();
+-            connectionsManager.setPushConnectionEnabled(connectionsManager.isPushConnectionEnabled());
++            connectionsManager.setPushConnectionEnabled(connectionsManager.isBackgroundReceiveEnabled());
+         }
+         if (storiesChanged) {
+             AndroidUtilities.runOnUIThread(() -> {
+diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+index 1a349bb7..75f5ac39 100644
+--- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
++++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+@@ -235,7 +235,7 @@ public class ConnectionsManager extends BaseController {
+             config.mkdirs();
+         }
+         String configPath = config.toString();
+-        boolean enablePushConnection = isPushConnectionEnabled();
++        boolean enablePushConnection = isBackgroundReceiveEnabled();
+         try {
+             systemLangCode = LocaleController.getSystemLocaleStringIso639().toLowerCase();
+             langCode = LocaleController.getLocaleStringIso639().toLowerCase();
+@@ -310,6 +310,16 @@ public class ConnectionsManager extends BaseController {
+         }
+     }
+ 
++    /**
++     * OwpenGram: this server has no FCM/APNs fallback, so the only way a message
++     * can reach the app while it is in the background is the MTProto connection
++     * itself. True when the user asked for exactly that: the background
++     * connection switch or the keep-alive service.
++     */
++    public boolean isBackgroundReceiveEnabled() {
++        return isPushConnectionEnabled() || ApplicationLoader.isPushServiceEnabled();
++    }
++
+     public long getCurrentTimeMillis() {
+         return native_getCurrentTimeMillis(currentAccount);
+     }
+@@ -822,7 +832,13 @@ public class ConnectionsManager extends BaseController {
+             if (lastPauseTime == 0) {
+                 lastPauseTime = System.currentTimeMillis();
+             }
+-            native_pauseNetwork(currentAccount);
++            // With background receiving on, tgnet must not enter its background
++            // sleep: that suspends every generic connection after ten seconds and
++            // leaves the app deaf until it is opened again, which is exactly the
++            // "messages only arrive when I open the app" symptom.
++            if (!isBackgroundReceiveEnabled()) {
++                native_pauseNetwork(currentAccount);
++            }
+         } else {
+             if (appPaused) {
+                 return;
