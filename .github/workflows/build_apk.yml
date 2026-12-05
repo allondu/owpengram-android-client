@@ -254,6 +254,16 @@ jobs:
       - name: Reset ccache statistics
         run: ccache --zero-stats
 
+      # redFlag receives messages without Firebase through the app's own push
+      # connection, and the Rust wake engine makes network recovery faster.
+      # The archive is optional: without it CMake skips the JNI bridge and the
+      # app uses its Java socket supervisor instead.
+      - name: Build redFlag Rust wake engine
+        continue-on-error: true
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          TMessagesProj/jni/prebuild/build_redflag.sh
+
       # Both build types of :TMessagesProj_AppStandalone sign with
       # TMessagesProj/config/release.keystore, which is gitignored. With the
       # KEYSTORE_BASE64 secret set (plus RELEASE_STORE_PASSWORD,
