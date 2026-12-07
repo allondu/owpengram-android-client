@@ -1,0 +1,31 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+index 75f5ac390c..32f4ccc0d7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
++++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+@@ -235,7 +235,12 @@ public class ConnectionsManager extends BaseController {
+             config.mkdirs();
+         }
+         String configPath = config.toString();
+-        boolean enablePushConnection = isBackgroundReceiveEnabled();
++        // OwpenGram: the internal push socket keeps following its own switch. Keeping
++        // the background connection awake only needs the sleep below to stay disarmed;
++        // turning the push socket on during init also made a cold start that already
++        // has a network open a push connection before the stored server config is
++        // applied, which is not safe on a single-server backend.
++        boolean enablePushConnection = isPushConnectionEnabled();
+         try {
+             systemLangCode = LocaleController.getSystemLocaleStringIso639().toLowerCase();
+             langCode = LocaleController.getLocaleStringIso639().toLowerCase();
+@@ -735,6 +740,12 @@ public class ConnectionsManager extends BaseController {
+ 
+         native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
+         checkConnection();
++        if (isBackgroundReceiveEnabled()) {
++            // native_init always starts tgnet in the "paused" state, which arms the
++            // ten-second background sleep. Disarm it right away so a process that is
++            // restarted by the keep-alive service (without an activity) still receives.
++            native_resumeNetwork(currentAccount, false);
++        }
+     }
+ 
+     public static void setLangCode(String langCode) {

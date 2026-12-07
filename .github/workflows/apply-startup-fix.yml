@@ -1,0 +1,32 @@
+name: Apply startup push fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Apply the patch
+        run: |
+          git config user.name "OwpenGram bot"
+          git config user.email "bot@users.noreply.github.com"
+          git apply --check startup-push-fix.patch
+          git apply startup-push-fix.patch
+          git add TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+          git commit -m "fix(startup): keep the internal push socket on its own switch" -m "O20.i turned tgnet's push socket on at init whenever background receiving was enabled. A cold start that already had a network therefore opened a push connection before the stored server config was applied, and the app died on launch. Background receiving still keeps the main connection awake: setAppPaused no longer pauses tgnet, and the connection is resumed right after init so the ten-second background sleep stays disarmed."
+          git push origin main
+
+      - name: Remove the helper
+        run: |
+          git rm .github/workflows/apply-startup-fix.yml startup-push-fix.patch
+          git commit -m "ci: remove the one-off startup fix helper [skip ci]"
+          git push origin main
