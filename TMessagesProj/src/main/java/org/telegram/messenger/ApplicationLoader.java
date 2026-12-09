@@ -259,6 +259,10 @@ public class ApplicationLoader extends Application {
                 ConnectionsManager.getInstance(a);
             }
             OwpengramServers.applyStoredServerToAccount(a);
+            // OwpenGram: tgnet started offline, so a cold start with a network
+            // already up cannot connect to the default Telegram DCs before the
+            // saved server config is in place. Enable the network only now.
+            ConnectionsManager.getInstance(a).onServerConfigApplied();
             TLRPC.User user = UserConfig.getInstance(a).getCurrentUser();
             if (user != null) {
                 MessagesController.getInstance(a).putUser(user, true);
