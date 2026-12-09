@@ -1,0 +1,84 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+index 1c327d2ac..8af643147 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+@@ -259,6 +259,10 @@ public class ApplicationLoader extends Application {
+                 ConnectionsManager.getInstance(a);
+             }
+             OwpengramServers.applyStoredServerToAccount(a);
++            // OwpenGram: tgnet started offline, so a cold start with a network
++            // already up cannot connect to the default Telegram DCs before the
++            // saved server config is in place. Enable the network only now.
++            ConnectionsManager.getInstance(a).onServerConfigApplied();
+             TLRPC.User user = UserConfig.getInstance(a).getCurrentUser();
+             if (user != null) {
+                 MessagesController.getInstance(a).putUser(user, true);
+diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+index 32f4ccc0d..f83337e10 100644
+--- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
++++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+@@ -162,6 +162,12 @@ public class ConnectionsManager extends BaseController {
+     };
+ 
+     private boolean forceTryIpV6;
++    // OwpenGram: tgnet must not open a network connection before the saved server
++    // config (native_applyServerConfig) replaced the built-in Telegram DC table.
++    // A cold start with a network already up connected to the default DCs with the
++    // saved auth key of the self-hosted server, and the native process aborted.
++    // Starting offline hid the bug because the config arrived before the network.
++    private boolean serverConfigApplied;
+ 
+     static {
+         ThreadPoolExecutor threadPoolExecutor = new ThreadPoolExecutor(CORE_POOL_SIZE, MAXIMUM_POOL_SIZE, KEEP_ALIVE_SECONDS, TimeUnit.SECONDS, sPoolWorkQueue, sThreadFactory);
+@@ -688,9 +694,31 @@ public class ConnectionsManager extends BaseController {
+             FileLog.d("selected ip strategy " + selectedStrategy);
+         }
+         native_setIpStrategy(currentAccount, selectedStrategy);
++        if (!serverConfigApplied) {
++            if (BuildVars.LOGS_ENABLED) {
++                FileLog.d("network start deferred until the server config is applied");
++            }
++            return;
++        }
+         native_setNetworkAvailable(currentAccount, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), ApplicationLoader.isConnectionSlow());
+     }
+ 
++    /**
++     * OwpenGram: called after the stored server config reached tgnet (see
++     * ApplicationLoader.postInitApplication). Only then may connections start.
++     */
++    public void onServerConfigApplied() {
++        serverConfigApplied = true;
++        checkConnection();
++        if (isBackgroundReceiveEnabled()) {
++            // native_init starts tgnet in the "paused" state, which arms the
++            // ten-second background sleep. Disarm it now that the server config is
++            // in place, so a process restarted by the keep-alive service (without
++            // an activity) still receives messages.
++            native_resumeNetwork(currentAccount, false);
++        }
++    }
++
+     public void setPushConnectionEnabled(boolean value) {
+         native_setPushConnectionEnabled(currentAccount, value);
+     }
+@@ -738,14 +766,12 @@ public class ConnectionsManager extends BaseController {
+             packageId = "";
+         }
+ 
+-        native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
++        // OwpenGram: always start tgnet offline and enable the network in
++        // onServerConfigApplied(), after native_applyServerConfig has replaced the
++        // default DC table. Starting online made the first connection race the
++        // server config and abort the native process on a cold start.
++        native_init(currentAccount, version, layer, apiId, deviceModel, systemVersion, appVersion, langCode, systemLangCode, configPath, logPath, regId, cFingerprint, installer, packageId, timezoneOffset, userId, userPremium, enablePushConnection, false, ApplicationLoader.getCurrentNetworkType(), SharedConfig.measureDevicePerformanceClass());
+         checkConnection();
+-        if (isBackgroundReceiveEnabled()) {
+-            // native_init always starts tgnet in the "paused" state, which arms the
+-            // ten-second background sleep. Disarm it right away so a process that is
+-            // restarted by the keep-alive service (without an activity) still receives.
+-            native_resumeNetwork(currentAccount, false);
+-        }
+     }
+ 
+     public static void setLangCode(String langCode) {

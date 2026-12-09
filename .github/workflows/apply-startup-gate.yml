@@ -1,0 +1,26 @@
+name: Apply startup network gate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Apply and push
+        run: |
+          git config user.name owpengram-ci
+          git config user.email ci@owpengram.local
+          git apply --check startup-gate.patch
+          git apply startup-gate.patch
+          git rm -q .github/workflows/apply-startup-gate.yml startup-gate.patch
+          git add -A
+          git commit -m "fix(startup): enable the network only after the server config"
+          git push origin HEAD:main
